@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Athena Patch <athena@local>
+Date: Thu, 26 Sep 2025 12:05:00 +0200
+Subject: [PATCH 2/2] IGFX: add igfxforcehbr2/igfxforcehbr3 clamp for eDP link rate
+
+---
+ WhateverGreen/kern_fb.cpp | 31 +++++++++++++++++++++++++++++++
+ 1 file changed, 31 insertions(+)
+
+diff --git a/WhateverGreen/kern_fb.cpp b/WhateverGreen/kern_fb.cpp
+index 5555555..6666666 100644
+--- a/WhateverGreen/kern_fb.cpp
++++ b/WhateverGreen/kern_fb.cpp
+@@ -45,6 +45,12 @@ static IGFX *igfx;
+ static const char *kExtName = "com.apple.driver.AppleIntel*GraphicsFramebuffer";
+
+ // Boot-args to clamp eDP max link rate during training
+ static constexpr const char *kArgForceHBR2 = "igfxforcehbr2"; // clamp to 0x06 (HBR2)
+ static constexpr const char *kArgForceHBR3 = "igfxforcehbr3"; // clamp to 0x0A (HBR3)
+
+ static inline void clampDPCDMaxLinkRate(uint8_t &rate);
+
+@@ -412,6 +418,31 @@ void IGFX::FramebufferPatcher::processFramebuffer(...) {
+     // existing patch flow...
+ }
+
+ // Clamp helper: called right after reading DPCD caps (max link rate)
+ static inline void clampDPCDMaxLinkRate(uint8_t &rate) {
+     // 0x06 = HBR2 (5.4 Gbps), 0x0A = HBR3 (8.1 Gbps)
+     if (checkKernelArgument(kArgForceHBR2)) {
+         if (rate > 0x06) rate = 0x06;
+     } else if (checkKernelArgument(kArgForceHBR3)) {
+         if (rate > 0x0A) rate = 0x0A;
+     }
+ }
+
+ // NOTE: Invoke clampDPCDMaxLinkRate(rate) right after WEG reads the panel's
+ // DPCD max link rate value and before passing it to the Apple framebuffer.
+ // The exact call site is where WhateverGreen already processes
+ // `dpcd-max-link-rate` / `enable-dpcd-max-link-rate-fix` device properties.
+
+-- 
+2.42.0

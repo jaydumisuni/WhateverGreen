@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Athena Patch <athena@local>
+Date: Thu, 26 Sep 2025 12:00:00 +0200
+Subject: [PATCH 1/2] IGFX: add Alder Lake-P 46A3 and map to Coffee Lake
+
+---
+ WhateverGreen/kern_igfx.hpp | 3 +++
+ WhateverGreen/kern_igfx.cpp | 8 ++++++++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/WhateverGreen/kern_igfx.hpp b/WhateverGreen/kern_igfx.hpp
+index 1111111..2222222 100644
+--- a/WhateverGreen/kern_igfx.hpp
++++ b/WhateverGreen/kern_igfx.hpp
+@@ -115,6 +115,9 @@ namespace IGFX {
+     constexpr uint16_t DEV_CFL_3E9B = 0x3E9B; // Coffee Lake UHD 630
+     constexpr uint16_t DEV_CML_9BC5 = 0x9BC5; // Comet Lake UHD 630
+     constexpr uint16_t DEV_ICL_528A = 0x528A; // Ice Lake-LP
++    // Athena (Alder Lake-P Iris Xe)
++    // Add 46A3 so WEG recognizes the IGPU and applies patching paths
++    constexpr uint16_t DEV_ADLP_46A3 = 0x46A3; // Alder Lake-P
+
+} // namespace IGFX
+
+diff --git a/WhateverGreen/kern_igfx.cpp b/WhateverGreen/kern_igfx.cpp
+index 3333333..4444444 100644
+--- a/WhateverGreen/kern_igfx.cpp
++++ b/WhateverGreen/kern_igfx.cpp
+@@ -365,6 +365,14 @@ CPUInfo::CpuGeneration IGFX::detectGpuGen(uint16_t dev) {
+     case IGFX::DEV_CML_9BC5:
+         return CPUInfo::CpuGeneration::CometLake;
+
++    // --- Athena (Alder Lake-P 46A3) ---
++    // Treat as Coffee Lake so the Coffee Lake framebuffer spoof path applies.
++    // DeviceProperties should provide AAPL,ig-platform-id = 06009B3E and device-id = 9B3E0000.
++    // This keeps us on the CFL driver path and avoids ICLLP CDCLK panics.
++    case IGFX::DEV_ADLP_46A3:
++        return CPUInfo::CpuGeneration::CoffeeLake;
++
+     default:
+         break;
+}
+-- 
+2.42.0
